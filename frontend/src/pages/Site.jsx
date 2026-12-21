@@ -55,7 +55,7 @@ export default function Site() {
 
   useEffect(() => {
     async function loadData() {
-      const [p, i, n, c, car, videoItems, reunioes] = await Promise.all([
+      const requests = [
         base44.db.get("Projeto"),
         base44.db.get("IgrejaFilhada"),
         base44.db.get("Noticias"),
@@ -63,10 +63,20 @@ export default function Site() {
         base44.db.get("Carousel"),
         base44.db.get("Videos"),
         base44.db.get("Reuniao")
-      ]);
+      ];
+      const results = await Promise.allSettled(requests);
+      const value = (index) => results[index].status === "fulfilled" ? (results[index].value || []) : [];
+
+      const p = value(0);
+      const i = value(1);
+      const n = value(2);
+      const c = value(3);
+      const car = value(4);
+      const videoItems = value(5);
+      const reunioes = value(6);
 
       const today = new Date();
-      const upcoming = (reunioes || []).filter(item => {
+      const upcoming = reunioes.filter(item => {
         if (!item.data) return false;
         const eventDate = new Date(`${item.data}T${item.hora || "00:00"}`);
         const diffDays = Math.ceil((eventDate - today) / (1000 * 60 * 60 * 24));
@@ -75,10 +85,10 @@ export default function Site() {
 
       setProjetos(p.filter(proj => proj.status === "em_andamento" || !proj.status));
       setIgrejas(i.filter(ig => ig.status === "ativa" || !ig.status));
-      setNoticias(n || []);
+      setNoticias(n);
       setCultos((c && c.length > 0) ? c : CULTOS_PADRAO);
-      setCarouselSlides(car || []);
-      setVideos((videoItems || []).filter(video => video.ativo !== false).sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0)));
+      setCarouselSlides(car);
+      setVideos(videoItems.filter(video => video.ativo !== false).sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0)));
       setUpcomingMeetings(upcoming);
     }
     loadData();

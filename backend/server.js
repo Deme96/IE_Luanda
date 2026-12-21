@@ -335,9 +335,9 @@ app.post('/api/auth/login', async (req, res, next) => {
       `SELECT id, nome, email, password_hash, cargo, role, status, permissoes
        FROM usuarios
        WHERE lower(email) = ANY($1::text[])
-       ORDER BY array_position($1::text[], lower(email)), id
+       ORDER BY (lower(email) = $2) DESC, id
        LIMIT 1`,
-      [emails]
+      [emails, email]
     );
     const user = result.rows[0];
     if (!user || user.status !== 'ativo') throw httpError(401, 'Credenciais inválidas ou conta inativa.');
@@ -360,6 +360,13 @@ app.post('/api/auth/login', async (req, res, next) => {
     });
     res.json({ token: createToken(user.id), user: publicUser(user) });
   } catch (error) {
+    if (!error.status) {
+      console.error('Login request failed:', {
+        email,
+        code: error.code,
+        message: error.message
+      });
+    }
     if (error.status === 401 && email) {
       await writeSystemLog(req, {
         actor: { email },

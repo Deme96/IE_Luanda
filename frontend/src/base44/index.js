@@ -1,4 +1,14 @@
 const API_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const PUBLIC_COLLECTIONS = new Set([
+  "Configuracoes",
+  "Carousel",
+  "Videos",
+  "Cultos",
+  "Noticias",
+  "Projeto",
+  "IgrejaFilhada",
+  "Reuniao"
+]);
 
 const requestApi = async (path, { method = "GET", body, authenticated = true } = {}) => {
   if (!API_URL) {
@@ -95,7 +105,9 @@ export const base44 = {
     },
 
     async get(collection) {
-      return requestApi(`/api/collections/${encodeURIComponent(collection)}`);
+      return requestApi(`/api/collections/${encodeURIComponent(collection)}`, {
+        authenticated: !PUBLIC_COLLECTIONS.has(collection)
+      });
     },
 
     async create(collection, data) {
