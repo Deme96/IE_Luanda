@@ -331,14 +331,23 @@ app.post('/api/auth/login', async (req, res, next) => {
     if (!email || !password) throw httpError(400, 'E-mail e senha são obrigatórios.');
 
     const emails = canonicalLoginEmails(email);
-    const result = await db.query(
-      `SELECT id, nome, email, password_hash, cargo, role, status, permissoes
-       FROM usuarios
-       WHERE lower(email) = ANY($1::text[])
-       ORDER BY (lower(email) = $2) DESC, id
-       LIMIT 1`,
-      [emails, email]
-    );
+    const result = db.isInternal()
+      ? await db.query(
+          `SELECT id, nome, email, password_hash, cargo, role, status, permissoes
+           FROM usuarios
+           WHERE lower(email) IN (${emails.map(() => '?').join(', ')})
+           ORDER BY (lower(email) = ?) DESC, id
+           LIMIT 1`,
+          [...emails, email]
+        )
+      : await db.query(
+          `SELECT id, nome, email, password_hash, cargo, role, status, permissoes
+           FROM usuarios
+           WHERE lower(email) = ANY($1::text[])
+           ORDER BY (lower(email) = $2) DESC, id
+           LIMIT 1`,
+          [emails, email]
+        );
     const user = result.rows[0];
     if (!user || user.status !== 'ativo') throw httpError(401, 'Credenciais inválidas ou conta inativa.');
 
@@ -902,8 +911,15 @@ async function migrateLegacyMembers() {
 }
 
 async function start() {
+  await db.initialize();
   if (isProduction && !jwtSecret) {
     throw new Error('Defina JWT_SECRET nas variáveis de ambiente do Render antes de iniciar a API.');
+  }
+  if (db.isInternal()) {
+    app.listen(PORT, () => {
+      console.log(`Backend server running with internal SQLite database at ${db.internalDatabaseFile}`);
+    });
+    return;
   }
   await db.query(`
     ALTER TABLE usuarios

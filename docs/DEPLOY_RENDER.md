@@ -30,10 +30,15 @@
 4. Na aba **Environment Variables**, adicione:
    - `NODE_ENV` = production
    - `PORT` = 10000
-   - `DATABASE_URL` = cole a **Internal Database URL completa** do PostgreSQL Render (não use endereço de exemplo)
+   - Para SQLite interno: remova `DATABASE_URL` e configure `SQLITE_FILE=/var/data/gestao-igreja.sqlite`.
+   - Para PostgreSQL externo: configure `DATABASE_URL` com a URL completa.
    - `CORS_ORIGIN` = https://igrejaemluanda.onrender.com
    - `JWT_SECRET` = uma chave aleatória forte e privada
 5. Clique em **Deploy Web Service**.
+
+Para usar SQLite no Render, anexe um Render Disk ao serviço (por exemplo em `/var/data`) e mantenha
+`SQLITE_FILE=/var/data/gestao-igreja.sqlite`. Sem o disco, o sistema de arquivos do Web Service pode
+ser recriado durante deploy/restart e os dados internos podem ser perdidos.
 
 ---
 
